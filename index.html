@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>IdentityMap — PeterGraphicsart</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ─── TOKENS ─── */
+:root {
+  --bg:       #F5F4F2;
+  --surface:  #FFFFFF;
+  --line:     #E8E6E2;
+  --line-hi:  #D0CEC9;
+
+  --t1: #0D0C0B;   /* primary */
+  --t2: #5A5650;   /* secondary */
+  --t3: #9A9590;   /* tertiary */
+
+  --accent:   #1A1A1A;
+  --accent-r: #F5F4F2;
+
+  --gold:     #8B6F47;
+  --gold-sub: rgba(139,111,71,0.14);
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+
+  --ease-out: cubic-bezier(0.16,1,0.3,1);
+  --ease-spring: cubic-bezier(0.34,1.56,0.64,1);
+}
+
+[data-theme="dark"] {
+  --bg:       #111110;
+  --surface:  #1C1B19;
+  --line:     #2A2926;
+  --line-hi:  #3A3835;
+
+  --t1: #F0EDE8;
+  --t2: #8A857E;
+  --t3: #504C47;
+
+  --accent:   #F0EDE8;
+  --accent-r: #111110;
+
+  --gold:     #C4A882;
+  --gold-sub: rgba(196,168,130,0.12);
+}
+
+/* ─── RESET ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { height: 100%; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: 'Geist', -apple-system, 'Helvetica Neue', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--t2);
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background 0.4s ease, color 0.3s ease;
+  overflow-x: hidden;
+}
+
+/* ─── NAV ─── */
+.bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 200;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .bar {
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(20px) saturate(1.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  }
+}
+
+.bar-logo {
+  font-family: 'Geist', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--t1);
+  user-select: none;
+}
+
+.bar-logo span {
+  color: var(--t3);
+  font-weight: 300;
+}
+
+.bar-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Step indicator — simple text */
+.step-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--t3);
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.step-count.visible { opacity: 1; }
+
+/* Theme toggle */
+.theme-btn {
+  width: 40px; height: 24px;
+  background: var(--line);
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.25s ease;
+  flex-shrink: 0;
+}
+.theme-btn::after {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--t1);
+  top: 3px; left: 3px;
+  transition: left 0.2s var(--ease-spring), background 0.25s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+[data-theme="dark"] .theme-btn::after { left: 19px; }
+
+/* ─── LAYOUT ─── */
+.wrap {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding-top: 56px;
+}
+
+.inner {
+  width: 100%;
+  max-width: 560px;
+  padding: 0 24px 140px;
+}
+
+/* ─── SCREENS ─── */
+.screen { display: none; }
+.screen.active {
+  display: block;
+  animation: appear 0.5s var(--ease-out) both;
+}
+
+#sw.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100vh - 56px);
+  padding-top: 0;
+  padding-bottom: 60px;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── WELCOME ─── */
+.w-kicker {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 32px;
+  opacity: 0;
+  animation: up 0.6s var(--ease-out) 0.1s both;
+}
+
+.w-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(48px, 8vw, 80px);
+  font-weight: 300;
+  line-height: 1.0;
+  letter-spacing: -0.03em;
+  color: var(--t1);
+  margin-bottom: 40px;
+  opacity: 0;
+  animation: up 0.7s var(--ease-out) 0.18s both;
+}
+
+.w-title em {
+  font-style: italic;
+  font-weight: 300;
+}
+
+.w-body {
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.7;
+  color: var(--t2);
+  max-width: 420px;
+  margin-bottom: 52px;
+  opacity: 0;
+  animation: up 0.6s var(--ease-out) 0.26s both;
+}
+
+.w-meta {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 52px;
+  opacity: 0;
+  animation: up 0.5s var(--ease-out) 0.34s both;
+}
+
+.w-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.w-meta-n {
+  font-size: 22px;
+  font-weight: 400;
+  font-family: 'Fraunces', serif;
+  color: var(--t1);
+  letter-spacing: -0.02em;
+}
+
+.w-meta-l {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--t3);
+  letter-spacing: 0.02em;
+}
+
+.w-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--line);
+  align-self: center;
+}
+
+.w-cta {
+  opacity: 0;
+  animation: up 0.5s var(--ease-out) 0.42s both;
+}
+
+@keyframes up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── STEP HEADER ─── */
+.step-hd {
+  padding-top: 80px;
+  padding-bottom: 56px;
+}
+
+.step-n {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--t3);
+  margin-bottom: 20px;
+}
+
+.step-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  color: var(--t1);
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+
+.step-title em {
+  font-style: italic;
+  font-weight: 300;
+}
+
+.step-sub {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--t2);
+  line-height: 1.65;
+  max-width: 400px;
+}
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: 'Geist', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.2s ease;
+  position: relative;
+  white-space: nowrap;
+}
+
+.btn:active { transform: scale(0.97); opacity: 0.85; }
+
+/* Primary */
+.btn-p {
+  background: var(--accent);
+  color: var(--accent-r);
+  border-radius: 100px;
+  padding: 13px 26px;
+  min-height: 48px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+}
+.btn-p:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.14); transform: translateY(-1px); }
+
+.btn-p .ic { transition: transform 0.15s var(--ease-spring); }
+.btn-p:hover .ic { transform: translateX(3px); }
+
+/* Secondary */
+.btn-s {
+  background: transparent;
+  color: var(--t2);
+  border: 1px solid var(--line-hi);
+  border-radius: 100px;
+  padding: 12px 24px;
+  min-height: 48px;
+}
+.btn-s:hover { border-color: var(--t1); color: var(--t1); }
+
+/* Ghost */
+.btn-g {
+  background: none;
+  color: var(--t3);
+  border-radius: 100px;
+  padding: 12px 4px;
+  font-size: 14px;
+  font-weight: 300;
+  min-height: 48px;
+}
+.btn-g:hover { color: var(--t1); }
+
+.ic { width: 14px; height: 14px; flex-shrink: 0; stroke-width: 1.8; }
+
+/* ─── FORM ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 0;
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+
+/* Form fields stack vertically, separated by hairlines */
+.fld {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 24px 20px;
+  border-bottom: 1px solid var(--line);
+  gap: 0;
+}
+.fld:last-child { border-bottom: none; }
+
+.lbl {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--t3);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.opt { font-weight: 300; letter-spacing: 0; text-transform: none; font-size: 11px; opacity: 0.6; }
+
+input[type="text"],
+input[type="email"],
+input[type="url"],
+select,
+textarea {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 17px;
+  font-family: 'Geist', sans-serif;
+  font-weight: 300;
+  color: var(--t1);
+  width: 100%;
+  outline: none;
+  -webkit-appearance: none;
+  transition: color 0.3s ease;
+  line-height: 1.4;
+}
+
+input::placeholder, textarea::placeholder { color: var(--t3); opacity: 0.45; }
+textarea { resize: none; min-height: 80px; line-height: 1.6; }
+
+select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%239A9590' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0 center;
+  padding-right: 18px;
+}
+select option { background: var(--bg); color: var(--t1); }
+
+/* Focus highlight on the entire cell */
+.fld:focus-within { background: color-mix(in srgb, var(--gold-sub) 50%, transparent); }
+.fld:focus-within .lbl { color: var(--gold); }
+
+/* ─── SLIDERS ─── */
+.spec-item {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.spec-item:last-child { border-bottom: none; }
+
+.spec-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+}
+
+.spec-l, .spec-r {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--t1);
+  letter-spacing: -0.01em;
+  transition: color 0.2s, font-weight 0.2s;
+}
+
+.spec-sep {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+
+/* Range track */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1px;
+  background: var(--line-hi);
+  border-radius: 1px;
+  outline: none;
+  cursor: pointer;
+  display: block;
+  border: none;
+  padding: 0;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1.5px solid var(--line-hi);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s var(--ease-spring);
+}
+input[type="range"].moved::-webkit-slider-thumb {
+  background: var(--t1);
+  border-color: transparent;
+}
+input[type="range"]:active::-webkit-slider-thumb,
+input[type="range"]::-webkit-slider-thumb:active {
+  transform: scale(1.18);
+  box-shadow: 0 3px 12px rgba(0,0,0,0.18), 0 0 0 6px var(--gold-sub);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1.5px solid var(--line-hi);
+  cursor: pointer;
+}
+input[type="range"].moved::-moz-range-thumb {
+  background: var(--t1);
+  border-color: transparent;
+}
+
+/* Tick row */
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 10px;
+  margin-bottom: 10px;
+}
+
+.tick {
+  width: 14px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--line-hi);
+  transition: color 0.2s, transform 0.2s var(--ease-spring);
+  user-select: none;
+}
+.tick.lit { color: var(--t1); transform: scale(1.4); font-weight: 700; }
+
+/* Highlighted labels when moved */
+.spec-item.moved .spec-l,
+.spec-item.moved .spec-r { color: var(--t3); }
+.spec-item.moved .spec-l.on,
+.spec-item.moved .spec-r.on { color: var(--t1); font-weight: 500; }
+
+/* ─── STYLE CHIPS ─── */
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.12s var(--ease-spring);
+  min-height: 48px;
+}
+.chip:hover { border-color: var(--line-hi); }
+
+.chip.on {
+  background: var(--t1);
+  border-color: transparent;
+}
+
+.chip-name {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--t1);
+  transition: color 0.15s;
+}
+.chip.on .chip-name { color: var(--accent-r); }
+
+.chip-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-hi);
+  flex-shrink: 0;
+  transition: all 0.15s var(--ease-spring);
+}
+.chip.on .chip-dot {
+  background: var(--accent-r);
+  border-color: transparent;
+  transform: scale(1.1);
+}
+
+/* ─── UPLOAD ─── */
+.upzone {
+  border: 1.5px dashed var(--line-hi);
+  border-radius: var(--r-md);
+  padding: 56px 28px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.upzone:hover, .upzone.over {
+  border-color: var(--gold);
+  background: var(--gold-sub);
+}
+
+.up-icon-wrap {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  transition: transform 0.2s var(--ease-spring);
+}
+.upzone:hover .up-icon-wrap { transform: translateY(-3px); }
+.up-icon-wrap svg { width: 18px; height: 18px; stroke: var(--t3); stroke-width: 1.8; }
+
+.up-title { font-size: 15px; font-weight: 400; color: var(--t1); margin-bottom: 4px; }
+.up-sub   { font-size: 12px; font-weight: 300; color: var(--t3); }
+
+/* Upload counter pill */
+.up-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 5px 12px;
+  border-radius: 100px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--t2);
+  background: var(--surface);
+  transition: border-color 0.2s, color 0.2s;
+}
+.up-counter.full {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* Inline error message */
+.up-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 16px;
+  padding: 12px 16px;
+  border-radius: var(--r-sm);
+  background: rgba(200, 60, 40, 0.07);
+  border: 1px solid rgba(200, 60, 40, 0.18);
+  animation: popIn 0.25s var(--ease-spring) both;
+}
+[data-theme="dark"] .up-error {
+  background: rgba(200, 60, 40, 0.10);
+  border-color: rgba(200, 60, 40, 0.22);
+}
+.up-error-icon {
+  flex-shrink: 0;
+  width: 16px; height: 16px;
+  margin-top: 1px;
+  stroke: rgb(200,60,40);
+  stroke-width: 2;
+}
+.up-error-body { flex: 1; }
+.up-error-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(190,50,30);
+  margin-bottom: 2px;
+}
+.up-error-msg {
+  font-size: 12px;
+  font-weight: 300;
+  color: rgb(190,50,30);
+  opacity: 0.85;
+  line-height: 1.5;
+}
+.up-error-dismiss {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  color: rgb(190,50,30);
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+.up-error-dismiss:hover { opacity: 1; }
+.up-error-dismiss svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2.5; }
+
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.thumb {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+  position: relative;
+  animation: popIn 0.3s var(--ease-spring) both;
+}
+@keyframes popIn { from{opacity:0;transform:scale(0.8);} to{opacity:1;transform:scale(1);} }
+.thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.thumb-rm {
+  position: absolute; top: 4px; right: 4px;
+  width: 20px; height: 20px;
+  background: rgba(0,0,0,0.55);
+  border: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; opacity: 0; transition: opacity 0.15s;
+}
+.thumb:hover .thumb-rm { opacity: 1; }
+.thumb-rm svg { width: 8px; height: 8px; stroke: #fff; stroke-width: 2.5; }
+
+/* ─── FIELD VALIDATION ─── */
+.fld.invalid { background: rgba(200,60,40,0.05); }
+.fld.invalid .lbl { color: rgb(190,50,30); }
+[data-theme="dark"] .fld.invalid { background: rgba(200,60,40,0.09); }
+
+.fld.invalid input,
+.fld.invalid textarea,
+.fld.invalid select {
+  color: var(--t1);
+}
+
+.field-err {
+  font-size: 11px;
+  font-weight: 400;
+  color: rgb(190,50,30);
+  margin-top: 6px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.fld.invalid .field-err {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Shake animation for the card when validation fails */
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  18%      { transform: translateX(-6px); }
+  36%      { transform: translateX(6px); }
+  54%      { transform: translateX(-4px); }
+  72%      { transform: translateX(4px); }
+  90%      { transform: translateX(-2px); }
+}
+.shake { animation: shake 0.42s var(--ease-out) both; }
+
+/* ─── STEP NAV ─── */
+.snav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+/* ─── RESULTS ─── */
+.res-header {
+  padding-top: 88px;
+  margin-bottom: 72px;
+}
+
+.res-kicker {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 20px;
+}
+
+.res-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(32px, 5.5vw, 54px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  color: var(--t1);
+  line-height: 1.06;
+  margin-bottom: 10px;
+}
+
+.res-sub {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--t3);
+  letter-spacing: 0.01em;
+}
+
+/* Section */
+.sec {
+  margin-bottom: 64px;
+}
+
+.sec-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--t3);
+  margin-bottom: 16px;
+}
+
+/* Insight */
+.insight {
+  background: var(--t1);
+  border-radius: var(--r-lg);
+  padding: 44px;
+  position: relative;
+  overflow: hidden;
+}
+
+.ins-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 20px;
+}
+
+.ins-text {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.75;
+  color: rgba(245,244,242,0.92);
+}
+
+[data-theme="dark"] .insight {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+[data-theme="dark"] .ins-text {
+  color: var(--t1);
+}
+
+/* Spectrum results */
+.sr-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sr-row:last-child { border-bottom: none; }
+
+.sr-l, .sr-r {
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--t3);
+  min-width: 80px;
+  letter-spacing: 0.01em;
+  transition: color 0.2s;
+}
+.sr-r { text-align: right; }
+.sr-l.hi, .sr-r.hi { color: var(--t1); font-weight: 400; }
+
+.sr-bar {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  position: relative;
+}
+
+.sr-pip {
+  width: 8px; height: 8px;
+  background: var(--t1);
+  border-radius: 50%;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  animation: pipDrop 0.4s var(--ease-spring) both;
+}
+@keyframes pipDrop {
+  from { opacity: 0; transform: translate(-50%, -140%); }
+  to   { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+/* VD chips in results */
+.vd-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.vd-pill {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--t1);
+  animation: popIn 0.3s var(--ease-spring) both;
+}
+
+/* Chart */
+.chart-wrap {
+  max-width: 340px;
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+
+/* Export */
+.export { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 440px) {
+  .export { flex-direction: column; }
+  .export .btn { width: 100%; }
+}
+
+/* ─── TOAST ─── */
+.toast-bay {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--t1);
+  color: var(--accent-r);
+  padding: 10px 22px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  animation: toastIn 0.35s var(--ease-spring) both;
+  pointer-events: all;
+  white-space: nowrap;
+}
+.toast.out { animation: toastOut 0.22s ease both; }
+@keyframes toastIn  { from{opacity:0;transform:translateY(8px) scale(0.92);} to{opacity:1;transform:none;} }
+@keyframes toastOut { to{opacity:0;transform:translateY(6px);} }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 480px) {
+  .bar { padding: 0 20px; }
+  .inner { padding: 0 18px 100px; }
+  .card { padding: 20px; }
+  .insight { padding: 28px 24px; }
+  .step-hd { padding-top: 56px; padding-bottom: 36px; }
+  .chip-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media print {
+  .bar, .snav, .export, .toast-bay { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="bar">
+  <div class="bar-logo">
+    PeterGraphicsart&nbsp;<span>IdentityMap</span>
+  </div>
+  <div class="bar-right">
+    <span class="step-count" id="stepCount"></span>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle dark mode"></button>
+  </div>
+</nav>
+
+<div class="wrap">
+<div class="inner">
+
+  <!-- WELCOME -->
+  <section class="screen active" id="sw">
+    <p class="w-kicker">Brand Identity Discovery</p>
+    <h1 class="w-title">Map your brand's <em>true character.</em></h1>
+    <p class="w-body">A focused discovery experience that maps your brand across the spectrums that matter most — giving your design team a clear strategic foundation before a single mark is drawn.</p>
+    <div class="w-meta">
+      <div class="w-meta-item">
+        <span class="w-meta-n">2</span>
+        <span class="w-meta-l">minutes</span>
+      </div>
+      <div class="w-divider"></div>
+      <div class="w-meta-item">
+        <span class="w-meta-n">5</span>
+        <span class="w-meta-l">steps</span>
+      </div>
+      <div class="w-divider"></div>
+      <div class="w-meta-item">
+        <span class="w-meta-n">↳</span>
+        <span class="w-meta-l">Confidential</span>
+      </div>
+    </div>
+    <div class="w-cta">
+      <button class="btn btn-p" onclick="go(1)">
+        Begin
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 1 — CLIENT INFO -->
+  <section class="screen" id="s1">
+    <div class="step-hd">
+      <p class="step-n">01 / 05 — Client Information</p>
+      <h2 class="step-title">Tell us about<br><em>your brand.</em></h2>
+      <p class="step-sub">A few key details to personalise your identity profile.</p>
+    </div>
+    <div class="card">
+      <div class="fld" id="fld-name">
+        <label class="lbl">Full Name <span style="color:rgb(190,50,30);margin-left:2px;">*</span></label>
+        <input type="text" id="f-name" placeholder="Jane Smith" oninput="clearInvalid('fld-name')">
+        <span class="field-err">Please enter your full name</span>
+      </div>
+      <div class="fld" id="fld-brand">
+        <label class="lbl">Brand / Company <span style="color:rgb(190,50,30);margin-left:2px;">*</span></label>
+        <input type="text" id="f-brand" placeholder="Acme Studio" oninput="clearInvalid('fld-brand')">
+        <span class="field-err">Please enter your brand or company name</span>
+      </div>
+      <div class="fld" id="fld-email">
+        <label class="lbl">Email <span style="color:rgb(190,50,30);margin-left:2px;">*</span></label>
+        <input type="email" id="f-email" placeholder="jane@studio.com" oninput="clearInvalid('fld-email')">
+        <span class="field-err" id="email-err">Please enter a valid email address</span>
+      </div>
+      <div class="fld" id="fld-industry">
+        <label class="lbl">Industry <span style="color:rgb(190,50,30);margin-left:2px;">*</span></label>
+        <select id="f-industry" onchange="clearInvalid('fld-industry')">
+          <option value="">Select…</option>
+          <option>Fashion &amp; Apparel</option>
+          <option>Food &amp; Beverage</option>
+          <option>Technology</option>
+          <option>Health &amp; Wellness</option>
+          <option>Finance &amp; Legal</option>
+          <option>Real Estate</option>
+          <option>Creative &amp; Media</option>
+          <option>Retail &amp; E-commerce</option>
+          <option>Hospitality &amp; Travel</option>
+          <option>Education</option>
+          <option>Non-profit</option>
+          <option>Other</option>
+        </select>
+        <span class="field-err">Please select an industry</span>
+      </div>
+      <div class="fld">
+        <label class="lbl">Website <span class="opt">(optional)</span></label>
+        <input type="url" id="f-website" placeholder="https://yourbrand.com">
+      </div>
+      <div class="fld" id="fld-tagline">
+        <label class="lbl">Brand in one sentence <span style="color:rgb(190,50,30);margin-left:2px;">*</span></label>
+        <textarea id="f-tagline" placeholder="We help modern families discover beautiful, sustainable everyday products…" oninput="clearInvalid('fld-tagline')"></textarea>
+        <span class="field-err">Please describe your brand in one sentence</span>
+      </div>
+    </div>
+    <div class="snav">
+      <button class="btn btn-g" onclick="go(0)">
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <button class="btn btn-p" onclick="validateStep1()">
+        Continue
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 2 — SPECTRUMS -->
+  <section class="screen" id="s2">
+    <div class="step-hd">
+      <p class="step-n">02 / 05 — Personality Spectrum</p>
+      <h2 class="step-title">Where does your brand<br><em>naturally live?</em></h2>
+      <p class="step-sub">Drag each slider toward the quality that feels most like your brand. Zero is neutral.</p>
+    </div>
+    <div id="s2-err" style="display:none;margin-bottom:16px;" class="up-error">
+      <svg class="up-error-icon" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div class="up-error-body">
+        <p class="up-error-title">At least one spectrum required</p>
+        <p class="up-error-msg">Move at least one slider away from the neutral (0) position before continuing.</p>
+      </div>
+    </div>
+    <div class="card" id="sliderWrap" style="padding: 8px 24px;"></div>
+    <div class="snav">
+      <button class="btn btn-g" onclick="go(1)">
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <button class="btn btn-p" onclick="validateStep2()">
+        Continue
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 3 — VISUAL DIRECTION -->
+  <section class="screen" id="s3">
+    <div class="step-hd">
+      <p class="step-n">03 / 05 — Visual Direction</p>
+      <h2 class="step-title">Choose your<br><em>aesthetic direction.</em></h2>
+      <p class="step-sub">Select every visual style that resonates. Multiple selections encouraged.</p>
+    </div>
+    <div id="s3-err" style="display:none;margin-bottom:16px;" class="up-error">
+      <svg class="up-error-icon" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div class="up-error-body">
+        <p class="up-error-title">At least one style required</p>
+        <p class="up-error-msg">Select at least one visual direction that resonates with your brand before continuing.</p>
+      </div>
+    </div>
+    <div class="card" style="padding: 24px;">
+      <div class="chip-grid" id="chipGrid"></div>
+    </div>
+    <div class="snav">
+      <button class="btn btn-g" onclick="go(2)">
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <button class="btn btn-p" onclick="validateStep3()">
+        Continue
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 4 — COMPETITORS -->
+  <section class="screen" id="s4">
+    <div class="step-hd">
+      <p class="step-n">04 / 05 — Competitive Landscape</p>
+      <h2 class="step-title">Who are you<br><em>defining against?</em></h2>
+      <p class="step-sub">Understanding your competitive context helps position your identity with real distinction.</p>
+    </div>
+    <div class="card">
+      <div class="fld">
+        <label class="lbl">Competitor 1</label>
+        <input type="text" id="comp1" placeholder="Brand name or URL">
+      </div>
+      <div class="fld">
+        <label class="lbl">Competitor 2</label>
+        <input type="text" id="comp2" placeholder="Brand name or URL">
+      </div>
+      <div class="fld">
+        <label class="lbl">Competitor 3</label>
+        <input type="text" id="comp3" placeholder="Brand name or URL">
+      </div>
+      <div class="fld">
+        <label class="lbl">What makes you different?</label>
+        <textarea id="diff" placeholder="Our approach is more personal, our voice is warmer, and we focus on craft over scale…"></textarea>
+      </div>
+    </div>
+    <div class="snav">
+      <button class="btn btn-g" onclick="go(3)">
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <button class="btn btn-p" onclick="go(5)">
+        Continue
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 5 — INSPIRATION -->
+  <section class="screen" id="s5">
+    <div class="step-hd">
+      <p class="step-n">05 / 05 — Visual Inspiration</p>
+      <h2 class="step-title">What visually<br><em>moves you?</em></h2>
+      <p class="step-sub">Drop logos, colour references, packaging — anything that speaks your brand's visual language.</p>
+    </div>
+    <div class="card" style="padding:0;">
+      <div class="upzone" id="upzone">
+        <div class="up-icon-wrap">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p class="up-title">Drop files here, or click to browse</p>
+        <p class="up-sub">PNG · JPG — max 5 images · 10 MB each</p>
+        <div class="up-counter" id="upCounter">0 / 5 images</div>
+        <input type="file" id="fileIn" multiple accept="image/*" style="display:none">
+      </div>
+      <div id="upErrors"></div>
+      <div class="thumbs" id="thumbs" style="padding:0 16px 16px;"></div>
+    </div>
+    <div class="snav">
+      <button class="btn btn-g" onclick="go(4)">
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <button class="btn btn-p" onclick="genResult()">
+        Generate IdentityMap
+        <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen" id="sr">
+
+    <div class="res-header">
+      <p class="res-kicker">Identity Mapped</p>
+      <h2 class="res-title" id="resName">Brand Personality Profile</h2>
+      <p class="res-sub">PeterGraphicsart IdentityMap™</p>
+    </div>
+
+    <div class="sec">
+      <p class="sec-label">Identity Insight</p>
+      <div class="insight">
+        <p class="ins-label">Strategic Analysis</p>
+        <p class="ins-text" id="insText">Generating…</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <p class="sec-label">Personality Map</p>
+      <div class="card" style="padding: 24px;">
+        <div class="chart-wrap"><canvas id="radarC"></canvas></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <p class="sec-label">Spectrum Breakdown</p>
+      <div class="card" style="padding: 0 24px;">
+        <div id="specRes"></div>
+      </div>
+    </div>
+
+    <div class="sec" id="vdSec" style="display:none;">
+      <p class="sec-label">Visual Direction</p>
+      <div class="card" style="padding: 24px;">
+        <div class="vd-row" id="vdRes"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <p class="sec-label">Export</p>
+      <div class="export">
+        <button class="btn btn-p" onclick="copyRes()">
+          <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy Results
+        </button>
+        <button class="btn btn-s" onclick="dlPDF()">
+          <svg class="ic" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download PDF
+        </button>
+        <button class="btn btn-g" onclick="go(0)">Start over</button>
+      </div>
+    </div>
+
+  </section>
+
+</div>
+</div>
+
+<div class="toast-bay" id="toastBay"></div>
+
+<script>
+/* ─── DATA ─── */
+const SPECTRUMS = [
+  { id:'s0', L:'Feminine',   R:'Masculine'     },
+  { id:'s1', L:'Simple',     R:'Complex'       },
+  { id:'s2', L:'Youthful',   R:'Established'   },
+  { id:'s3', L:'Subtle',     R:'Bright'        },
+  { id:'s4', L:'Classic',    R:'Contemporary'  },
+  { id:'s5', L:'Friendly',   R:'Authoritative' },
+  { id:'s6', L:'Economical', R:'Expensive'     },
+  { id:'s7', L:'Serious',    R:'Playful'       },
+];
+
+const STYLES = [
+  'Minimal','Luxury','Playful','Corporate',
+  'Bold','Elegant','Tech','Organic',
+];
+
+const ST = {
+  spec: Object.fromEntries(SPECTRUMS.map(s => [s.id, 0])),
+  styles: new Set(),
+  uploads: [],
+  chart: null,
+};
+
+/* ─── BUILD SLIDERS ─── */
+function buildSliders() {
+  const wrap = document.getElementById('sliderWrap');
+  wrap.innerHTML = '';
+  SPECTRUMS.forEach((s, idx) => {
+    const item = document.createElement('div');
+    item.className = 'spec-item';
+    item.id = 'si-' + s.id;
+    item.innerHTML = `
+      <div class="spec-labels">
+        <span class="spec-l" id="sl-${s.id}">${s.L}</span>
+        <span class="spec-sep">spectrum</span>
+        <span class="spec-r" id="sr-${s.id}">${s.R}</span>
+      </div>
+      <div class="ticks" id="tk-${s.id}">
+        ${['3','2','1','0','1','2','3'].map(v => `<span class="tick">${v}</span>`).join('')}
+      </div>
+      <input
+        type="range" min="-3" max="3" step="1" value="0"
+        id="rng-${s.id}"
+        oninput="onSlide('${s.id}', this.value)"
+      >`;
+    if (idx === SPECTRUMS.length - 1) item.style.borderBottom = 'none';
+    wrap.appendChild(item);
+  });
+}
+
+/* ─── SLIDER HANDLER ─── */
+function onSlide(id, raw) {
+  const val = parseInt(raw, 10);
+  ST.spec[id] = val;
+  // Hide the step 2 error as soon as any slider is moved off neutral
+  if (val !== 0) {
+    const e = document.getElementById('s2-err');
+    if (e) e.style.display = 'none';
+  }
+  const input = document.getElementById('rng-' + id);
+  const item  = document.getElementById('si-' + id);
+  const ticks = document.querySelectorAll('#tk-' + id + ' .tick');
+  const lbl   = document.getElementById('sl-' + id);
+  const rbl   = document.getElementById('sr-' + id);
+  const idx   = val + 3;
+
+  input.classList.toggle('moved', val !== 0);
+  item.classList.toggle('moved', val !== 0);
+
+  lbl.classList.toggle('on', val < 0);
+  rbl.classList.toggle('on', val > 0);
+
+  ticks.forEach((t, i) => t.classList.toggle('lit', i === idx && val !== 0));
+}
+
+/* ─── BUILD CHIPS ─── */
+function buildChips() {
+  const grid = document.getElementById('chipGrid');
+  grid.innerHTML = '';
+  STYLES.forEach(name => {
+    const el = document.createElement('div');
+    el.className = 'chip';
+    el.setAttribute('role', 'checkbox');
+    el.setAttribute('aria-checked', 'false');
+    el.innerHTML = `
+      <span class="chip-name">${name}</span>
+      <div class="chip-dot"></div>`;
+    el.addEventListener('click', () => {
+      const on = ST.styles.has(name);
+      if (on) { ST.styles.delete(name); el.classList.remove('on'); el.setAttribute('aria-checked','false'); }
+      else    {
+        ST.styles.add(name); el.classList.add('on'); el.setAttribute('aria-checked','true');
+        // Hide the step 3 error as soon as a chip is selected
+        const e = document.getElementById('s3-err');
+        if (e) e.style.display = 'none';
+      }
+    });
+    grid.appendChild(el);
+  });
+}
+
+/* ─── FILE UPLOAD ─── */
+const MAX_IMAGES = 5;
+const MAX_MB     = 10;
+const MAX_BYTES  = MAX_MB * 1024 * 1024;
+
+function handleFiles(files) {
+  const incoming = Array.from(files).filter(f => f.type.startsWith('image/'));
+  const errors   = [];
+  // Track count synchronously — FileReader callbacks are async so we
+  // must use a local counter, not ST.uploads.length, when validating a batch
+  let slotsFilled = ST.uploads.length;
+
+  incoming.forEach(f => {
+    // Check size first
+    if (f.size > MAX_BYTES) {
+      errors.push({
+        title: f.name,
+        msg: `This file is ${(f.size / 1024 / 1024).toFixed(1)} MB — the limit is ${MAX_MB} MB. Please compress or resize it first.`,
+      });
+      return;
+    }
+    // Check count synchronously before reading
+    if (slotsFilled >= MAX_IMAGES) {
+      errors.push({
+        title: 'Too many images',
+        msg: `You can upload a maximum of ${MAX_IMAGES} images. Remove one to add another.`,
+      });
+      return;
+    }
+    // Reserve the slot immediately
+    slotsFilled++;
+    const reader = new FileReader();
+    reader.onload = e => {
+      ST.uploads.push(e.target.result);
+      renderThumbs();
+      updateCounter();
+    };
+    reader.readAsDataURL(f);
+  });
+
+  if (errors.length) renderErrors(errors);
+}
+
+function renderErrors(errors) {
+  const bay = document.getElementById('upErrors');
+  errors.forEach(({ title, msg }) => {
+    const el = document.createElement('div');
+    el.className = 'up-error';
+    el.innerHTML = `
+      <svg class="up-error-icon" fill="none" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <div class="up-error-body">
+        <p class="up-error-title">${title}</p>
+        <p class="up-error-msg">${msg}</p>
+      </div>
+      <button class="up-error-dismiss" aria-label="Dismiss" onclick="this.closest('.up-error').remove()">
+        <svg fill="none" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>`;
+    bay.appendChild(el);
+    // Auto-dismiss after 6 seconds
+    setTimeout(() => { if (el.parentNode) el.remove(); }, 6000);
+  });
+}
+
+function updateCounter() {
+  const el  = document.getElementById('upCounter');
+  const n   = ST.uploads.length;
+  el.textContent = n + ' / ' + MAX_IMAGES + ' image' + (n !== 1 ? 's' : '');
+  el.classList.toggle('full', n >= MAX_IMAGES);
+  // Grey out the drop zone when full
+  document.getElementById('upzone').style.pointerEvents = n >= MAX_IMAGES ? 'none' : '';
+  document.getElementById('upzone').style.opacity       = n >= MAX_IMAGES ? '0.5' : '';
+}
+
+function renderThumbs() {
+  const c = document.getElementById('thumbs');
+  c.innerHTML = '';
+  ST.uploads.forEach((src, i) => {
+    const d = document.createElement('div');
+    d.className = 'thumb';
+    d.innerHTML = `
+      <img src="${src}" alt="Inspiration ${i+1}">
+      <button class="thumb-rm" onclick="rmThumb(${i})" aria-label="Remove">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>`;
+    c.appendChild(d);
+  });
+}
+
+function rmThumb(i) {
+  ST.uploads.splice(i, 1);
+  renderThumbs();
+  updateCounter();
+  // Re-enable drop zone if below limit
+  document.getElementById('upErrors').innerHTML = '';
+}
+
+const uz = document.getElementById('upzone');
+const fi = document.getElementById('fileIn');
+uz.addEventListener('click', e => { if (e.target !== fi) fi.click(); });
+fi.addEventListener('change', function () { handleFiles(this.files); this.value = ''; });
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('over'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('over'));
+uz.addEventListener('drop', e => {
+  e.preventDefault(); uz.classList.remove('over');
+  handleFiles(e.dataTransfer.files);
+});
+
+/* ─── STEP 1 VALIDATION ─── */
+function validateStep1() {
+  const fields = [
+    { id: 'fld-name',     val: () => document.getElementById('f-name').value.trim(),    msg: null },
+    { id: 'fld-brand',    val: () => document.getElementById('f-brand').value.trim(),   msg: null },
+    { id: 'fld-email',    val: () => document.getElementById('f-email').value.trim(),   msg: null, isEmail: true },
+    { id: 'fld-industry', val: () => document.getElementById('f-industry').value,       msg: null },
+    { id: 'fld-tagline',  val: () => document.getElementById('f-tagline').value.trim(), msg: null },
+  ];
+
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  let firstInvalid = null;
+
+  fields.forEach(f => {
+    const el  = document.getElementById(f.id);
+    const val = f.val();
+    let fail  = !val;
+
+    if (!fail && f.isEmail && !emailRe.test(val)) {
+      fail = true;
+      document.getElementById('email-err').textContent = 'Please enter a valid email address';
+    }
+
+    if (fail) {
+      el.classList.add('invalid');
+      if (!firstInvalid) firstInvalid = el;
+    } else {
+      el.classList.remove('invalid');
+    }
+  });
+
+  if (firstInvalid) {
+    // Shake the card to draw attention
+    const card = document.querySelector('#s1 .card');
+    card.classList.remove('shake');
+    void card.offsetWidth; // reflow to restart animation
+    card.classList.add('shake');
+    card.addEventListener('animationend', () => card.classList.remove('shake'), { once: true });
+
+    // Scroll first invalid field into view
+    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const input = firstInvalid.querySelector('input, select, textarea');
+    if (input) setTimeout(() => input.focus(), 300);
+    return;
+  }
+
+  go(2);
+}
+
+function clearInvalid(fldId) {
+  document.getElementById(fldId)?.classList.remove('invalid');
+}
+
+/* ─── STEP 2 VALIDATION ─── */
+function validateStep2() {
+  const anyMoved = Object.values(ST.spec).some(v => v !== 0);
+  const errEl    = document.getElementById('s2-err');
+  const card     = document.querySelector('#s2 .card');
+
+  if (!anyMoved) {
+    // Show the inline error banner
+    errEl.style.display = 'flex';
+    errEl.style.animation = 'none';
+    void errEl.offsetWidth;
+    errEl.style.animation = '';
+
+    // Shake the slider card
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    card.addEventListener('animationend', () => card.classList.remove('shake'), { once: true });
+
+    errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  errEl.style.display = 'none';
+  go(3);
+}
+
+/* ─── STEP 3 VALIDATION ─── */
+function validateStep3() {
+  const anySelected = ST.styles.size > 0;
+  const errEl       = document.getElementById('s3-err');
+  const card        = document.querySelector('#s3 .card');
+
+  if (!anySelected) {
+    errEl.style.display = 'flex';
+    errEl.style.animation = 'none';
+    void errEl.offsetWidth;
+    errEl.style.animation = '';
+
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    card.addEventListener('animationend', () => card.classList.remove('shake'), { once: true });
+
+    errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  errEl.style.display = 'none';
+  go(4);
+}
+
+/* ─── NAVIGATION ─── */
+function go(step) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const id = step === 0 ? 'sw' : step === 'r' ? 'sr' : 's' + step;
+  document.getElementById(id).classList.add('active');
+
+  const sc = document.getElementById('stepCount');
+  if (step === 0 || step === 'r') {
+    sc.classList.remove('visible');
+  } else {
+    sc.textContent = step + ' of 5';
+    sc.classList.add('visible');
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ─── INSIGHT ENGINE ─── */
+function generateInsight() {
+  const v = ST.spec;
+  const tags = [];
+  if (v.s2 < 0) tags.push('youthful');     else if (v.s2 > 0) tags.push('established');
+  if (v.s4 > 0) tags.push('contemporary'); else if (v.s4 < 0) tags.push('classic');
+  if (v.s7 > 0) tags.push('playful');      else if (v.s7 < 0) tags.push('serious');
+  if (v.s3 > 0) tags.push('vibrant');      else if (v.s3 < 0) tags.push('understated');
+  if (v.s6 > 0) tags.push('premium');      else if (v.s6 < 0) tags.push('accessible');
+  if (v.s5 < 0) tags.push('friendly');     else if (v.s5 > 0) tags.push('authoritative');
+  if (v.s0 < 0) tags.push('feminine');     else if (v.s0 > 0) tags.push('masculine');
+  if (v.s1 < 0) tags.push('simple');       else if (v.s1 > 0) tags.push('complex');
+
+  if (!tags.length) return 'Your brand sits near the centre of most spectrums — suggesting a versatile, balanced identity. Consider defining a clearer directional lean to create a more distinct and ownable brand personality.';
+
+  const top = tags.slice(0, 3);
+  const str = top.length > 1 ? top.slice(0,-1).join(', ') + ' and ' + top[top.length-1] : top[0];
+  const map = {
+    youthful:      'energetic typography, bold colour choices, and a conversational human tone of voice.',
+    established:   'refined typographic hierarchy, a measured colour palette, and a tone of assured expertise.',
+    contemporary:  'forward-thinking visual language, modern layouts, and clear aesthetic confidence.',
+    classic:       'timeless design principles, disciplined colour systems, and typographic choices that resist trend.',
+    playful:       'expressive visuals, unexpected colour pairings, and a warm welcoming tone across all touchpoints.',
+    serious:       'structured layouts, a disciplined colour approach, and precise professional communication.',
+    vibrant:       'high-energy colour systems, dynamic compositions, and expressive moments of brand personality.',
+    understated:   'quiet luxury aesthetics, subtle colour refinement, and sophisticated restraint.',
+    premium:       'elevated design thinking, generous negative space, and an exclusive sensibility.',
+    accessible:    'inclusive design language, approachable typography, and a community-first tone of voice.',
+    friendly:      'warm colour temperatures, rounded forms, and a personal conversational brand voice.',
+    authoritative: 'strong typographic hierarchy, confident colour anchors, and a decisive visual structure.',
+    feminine:      'graceful form, refined colour sensitivity, and a tone balancing warmth with elegance.',
+    masculine:     'structured compositions, confident weight, and a visual language rooted in clarity.',
+    simple:        'disciplined reduction, negative-space-led layouts, and quiet clarity that lets meaning breathe.',
+    complex:       'layered visual systems, rich information density, and a crafted world that rewards attention.',
+  };
+  const desc = map[top[0]] || 'a distinctive visual identity grounded in clear strategic direction.';
+  return `Your brand leans toward ${str} positioning. This calls for ${desc} The identity should communicate authenticity and strategic clarity across every touchpoint.`;
+}
+
+/* ─── SUBMISSION ─── */
+
+async function submitToFormspree(fields, images) {
+  // Create form data object for Formspree
+  const formData = { ...fields };
+
+  // Images — append base64 data URLs as plain text (Formspree will render as clickable links)
+  if (images.length) {
+    let imageLinks = '';
+    images.forEach((base64Src, i) => {
+      // Send the data URL directly - email clients will recognize and render it
+      imageLinks += `Inspiration Image ${i + 1}:\n${base64Src}\n\n`;
+    });
+    // Append the image links
+    formData['Inspiration Images'] = imageLinks;
+  }
+
+  try {
+    const res = await fetch('https://formspree.io/f/xzdjzrqk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(formData),
+    });
+
+    if (res.ok) {
+      toast('Sent to PeterGraphicsart ✓');
+    } else {
+      const body = await res.json().catch(() => ({}));
+      // Formspree returns { error: "..." } on known failures
+      const reason = body.error || ('Server error ' + res.status);
+      toast('Submission issue: ' + reason);
+      console.warn('Formspree error:', body);
+    }
+  } catch(e) {
+    toast('Could not reach Formspree — check your connection');
+    console.warn('Formspree fetch failed:', e);
+  }
+}
+
+// Resize image function removed — now using base64 data URLs directly in email links
+
+/* ─── GENERATE RESULT ─── */
+function genResult() {
+  const insight  = generateInsight();
+  const brand    = document.getElementById('f-brand').value.trim();
+  const name     = document.getElementById('f-name').value.trim();
+  const email    = document.getElementById('f-email').value.trim();
+  const industry = document.getElementById('f-industry').value;
+  const website  = document.getElementById('f-website').value.trim();
+  const tagline  = document.getElementById('f-tagline').value.trim();
+  const comp1    = document.getElementById('comp1').value.trim();
+  const comp2    = document.getElementById('comp2').value.trim();
+  const comp3    = document.getElementById('comp3').value.trim();
+  const diff     = document.getElementById('diff').value.trim();
+
+  // ── 1. Render results instantly — client never waits for the network ──
+  document.getElementById('resName').textContent = brand || 'Brand Personality Profile';
+  document.getElementById('insText').textContent = insight;
+  renderSpecResults();
+  renderVD();
+  renderRadar();
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('sr').classList.add('active');
+  document.getElementById('stepCount').classList.remove('visible');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // ── 2. Build spectrum summary ──
+  const spectrumLines = SPECTRUMS.map(s => {
+    const v = ST.spec[s.id];
+    const p = v === 0 ? 'Neutral'
+      : v < 0 ? Math.abs(v) + '/3 toward ' + s.L
+               : v + '/3 toward ' + s.R;
+    return s.L + ' / ' + s.R + ': ' + p;
+  }).join('\n');
+
+  // ── 3. Fire Formspree in background — result shown as toast ──
+  submitToFormspree({
+    '_subject':              'IdentityMap — ' + (brand || 'New Submission'),
+    'Client Name':           name     || '—',
+    'Brand':                 brand    || '—',
+    'Email':                 email    || '—',
+    'Industry':              industry || '—',
+    'Website':               website  || '—',
+    'Brand Tagline':         tagline  || '—',
+    'Competitor 1':          comp1    || '—',
+    'Competitor 2':          comp2    || '—',
+    'Competitor 3':          comp3    || '—',
+    'Differentiator':        diff     || '—',
+    'Visual Styles':         ST.styles.size ? [...ST.styles].join(', ') : '—',
+    'Personality Spectrum':  spectrumLines,
+    'Identity Insight':      insight,
+  }, ST.uploads);
+}
+
+/* ─── SPECTRUM RESULTS ─── */
+function renderSpecResults() {
+  const wrap = document.getElementById('specRes');
+  wrap.innerHTML = '';
+  SPECTRUMS.forEach((s, i) => {
+    const v   = ST.spec[s.id];
+    const pct = ((v + 3) / 6 * 100).toFixed(2);
+    const row = document.createElement('div');
+    row.className = 'sr-row';
+    row.innerHTML = `
+      <span class="sr-l${v < 0 ? ' hi' : ''}">${s.L}</span>
+      <div class="sr-bar">
+        <div class="sr-pip" style="left:${pct}%;animation-delay:${i * 0.06}s"></div>
+      </div>
+      <span class="sr-r${v > 0 ? ' hi' : ''}">${s.R}</span>`;
+    wrap.appendChild(row);
+  });
+}
+
+/* ─── VD ─── */
+function renderVD() {
+  const sec  = document.getElementById('vdSec');
+  const wrap = document.getElementById('vdRes');
+  if (!ST.styles.size) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  wrap.innerHTML = '';
+  [...ST.styles].forEach((name, i) => {
+    const c = document.createElement('div');
+    c.className = 'vd-pill';
+    c.style.animationDelay = i * 0.05 + 's';
+    c.textContent = name;
+    wrap.appendChild(c);
+  });
+}
+
+/* ─── RADAR ─── */
+function renderRadar() {
+  const data = SPECTRUMS.map(s => ST.spec[s.id] + 3);
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+  const gridClr = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const ptClr   = dark ? 'rgba(196,168,130,0.6)'  : 'rgba(90,86,80,0.65)';
+  const lineClr = dark ? '#C4A882'                 : '#1A1A1A';
+  const ttBg    = dark ? '#1C1B19'                 : '#FFFFFF';
+  const ttFg    = dark ? '#F0EDE8'                 : '#0D0C0B';
+  const ttSub   = dark ? '#8A857E'                 : '#5A5650';
+  const ttBdr   = dark ? 'rgba(255,255,255,0.08)'  : 'rgba(0,0,0,0.08)';
+
+  if (ST.chart) ST.chart.destroy();
+
+  const ctx = document.getElementById('radarC').getContext('2d');
+  const g = ctx.createRadialGradient(
+    ctx.canvas.width/2, ctx.canvas.height/2, 0,
+    ctx.canvas.width/2, ctx.canvas.height/2, ctx.canvas.width/2
+  );
+  g.addColorStop(0, dark ? 'rgba(196,168,130,0.16)' : 'rgba(26,26,26,0.07)');
+  g.addColorStop(1, 'transparent');
+
+  ST.chart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: SPECTRUMS.map(s => s.L + ' / ' + s.R),
+      datasets: [{
+        data,
+        borderColor: lineClr,
+        backgroundColor: g,
+        borderWidth: 1.5,
+        pointBackgroundColor: lineClr,
+        pointBorderColor: 'transparent',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: { duration: 800, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          enabled: true,
+          backgroundColor: ttBg,
+          titleColor: ttFg,
+          bodyColor: ttSub,
+          borderColor: ttBdr,
+          borderWidth: 1,
+          padding: 12,
+          cornerRadius: 10,
+          titleFont: { family: "'Geist',sans-serif", weight: '400', size: 12 },
+          bodyFont:  { family: "'Geist',sans-serif", weight: '300', size: 11 },
+          callbacks: {
+            label(ctx) {
+              const r = ctx.raw - 3;
+              if (r === 0) return '  Neutral';
+              return r < 0
+                ? `  ${Math.abs(r)}/3 toward ${SPECTRUMS[ctx.dataIndex].L}`
+                : `  ${r}/3 toward ${SPECTRUMS[ctx.dataIndex].R}`;
+            },
+          },
+        },
+      },
+      scales: {
+        r: {
+          min: 0, max: 6,
+          ticks: { display: false, stepSize: 1 },
+          grid: { color: gridClr, lineWidth: 1 },
+          angleLines: { color: gridClr, lineWidth: 1 },
+          pointLabels: {
+            color: ptClr,
+            font: { size: 11, family: "'Geist',sans-serif", weight: '300' },
+            padding: 10,
+          },
+        },
+      },
+    },
+  });
+}
+
+/* ─── COPY ─── */
+function copyRes() {
+  const brand = document.getElementById('f-brand').value.trim() || 'Brand';
+  const lines = ['PeterGraphicsart IdentityMap™', 'Brand: ' + brand, '', '— Brand Personality —'];
+  SPECTRUMS.forEach(s => {
+    const v = ST.spec[s.id];
+    const p = v === 0 ? 'Neutral' : v < 0 ? Math.abs(v)+'/3 toward '+s.L : v+'/3 toward '+s.R;
+    lines.push(s.L + ' / ' + s.R + ': ' + p);
+  });
+  if (ST.styles.size) lines.push('', '— Visual Direction —', [...ST.styles].join(', '));
+  lines.push('', '— Identity Insight —', document.getElementById('insText').textContent);
+
+  const text = lines.join('\n');
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast('Results copied')).catch(() => fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+
+function fallbackCopy(text) {
+  const ta = Object.assign(document.createElement('textarea'), {
+    value: text, style: 'position:fixed;top:-9999px;opacity:0;'
+  });
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); toast('Results copied'); }
+  catch { toast('Press Ctrl+A then Ctrl+C to copy'); }
+  document.body.removeChild(ta);
+}
+
+/* ─── PDF ─── */
+function dlPDF() {
+  const brand   = document.getElementById('f-brand').value.trim()   || 'Brand';
+  const name    = document.getElementById('f-name').value.trim()    || '—';
+  const email   = document.getElementById('f-email').value.trim()   || '—';
+  const industry= document.getElementById('f-industry').value       || '—';
+  const tagline = document.getElementById('f-tagline').value.trim() || '';
+  const insight = document.getElementById('insText').textContent;
+
+  let rows = '';
+  SPECTRUMS.forEach(s => {
+    const v   = ST.spec[s.id];
+    const p   = v === 0 ? 'Neutral' : v < 0 ? Math.abs(v)+'/3 toward '+s.L : v+'/3 toward '+s.R;
+    const pct = ((v + 3) / 6 * 100).toFixed(1);
+    rows += `<tr>
+      <td style="width:100px;color:#5a5650;font-size:12px;">${s.L}</td>
+      <td style="padding:0 14px;">
+        <div style="position:relative;height:1px;background:#e8e6e2;border-radius:1px;">
+          <div style="position:absolute;top:50%;left:${pct}%;width:8px;height:8px;background:#1a1a1a;border-radius:50%;transform:translate(-50%,-50%);"></div>
+        </div>
+      </td>
+      <td style="width:100px;color:#5a5650;font-size:12px;text-align:right;">${s.R}</td>
+      <td style="width:120px;color:#9a9590;font-size:11px;text-align:right;">${p}</td>
+    </tr>`;
+  });
+
+  const vdHtml = ST.styles.size
+    ? [...ST.styles].map(n => `<span style="display:inline-block;border:1px solid #e8e6e2;border-radius:100px;padding:4px 14px;font-size:12px;color:#1a1a1a;margin:0 4px 6px 0;">${n}</span>`).join('')
+    : '<span style="color:#9a9590;font-size:13px;">Not specified</span>';
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>IdentityMap — ${brand}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:#fff;color:#1a1a1a;padding:56px;max-width:720px;margin:0 auto;line-height:1.6;}
+  .kicker{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#8b6f47;margin-bottom:20px;}
+  h1{font-family:Georgia,serif;font-size:38px;font-weight:400;letter-spacing:-0.025em;margin-bottom:6px;line-height:1.05;}
+  .sub{font-size:12px;color:#9a9590;margin-bottom:48px;}
+  h2{font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:#9a9590;margin:40px 0 14px;padding-bottom:10px;border-bottom:1px solid #e8e6e2;}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 32px;margin-bottom:12px;}
+  .mi{font-size:12px;color:#9a9590;padding:3px 0;} .mi span{color:#1a1a1a;font-weight:500;}
+  table{width:100%;border-collapse:collapse;}
+  td{padding:10px 0;border-bottom:1px solid #f0efed;vertical-align:middle;}
+  .insight{background:#1a1a1a;border-radius:16px;padding:36px;}
+  .ilbl{font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:#8b6f47;margin-bottom:14px;}
+  .itext{font-family:Georgia,serif;font-size:17px;font-weight:400;line-height:1.78;color:rgba(245,244,242,0.9);}
+  .footer{margin-top:48px;padding-top:16px;border-top:1px solid #e8e6e2;display:flex;justify-content:space-between;font-size:11px;color:#9a9590;}
+  @media print{body{padding:36px;} @page{margin:18mm;size:A4;}}
+</style></head><body>
+  <p class="kicker">PeterGraphicsart IdentityMap™</p>
+  <h1>${brand}</h1>
+  <p class="sub">Brand Identity Profile</p>
+  <h2>Client Information</h2>
+  <div class="meta">
+    <div class="mi">Name <span>${name}</span></div>
+    <div class="mi">Email <span>${email}</span></div>
+    <div class="mi">Industry <span>${industry}</span></div>
+  </div>
+  ${tagline ? `<p style="margin-top:10px;font-style:italic;font-size:14px;color:#5a5650;">"${tagline}"</p>` : ''}
+  <h2>Brand Personality Spectrum</h2>
+  <table>${rows}</table>
+  <h2>Identity Insight</h2>
+  <div class="insight">
+    <p class="ilbl">Strategic Analysis</p>
+    <p class="itext">${insight}</p>
+  </div>
+  <h2>Visual Direction</h2>
+  <div style="margin-top:4px;">${vdHtml}</div>
+  <div class="footer">
+    <span>PeterGraphicsart IdentityMap™</span>
+    <span>Strategy before design.</span>
+  </div>
+</body></html>`;
+
+  const win = window.open('', '_blank', 'width=800,height=900');
+  if (!win) { toast('Allow pop-ups to download PDF'); return; }
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); }, 400);
+  toast('Print dialog opened — save as PDF');
+}
+
+/* ─── TOAST ─── */
+function toast(msg) {
+  const bay = document.getElementById('toastBay');
+  const el  = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  bay.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 250);
+  }, 2800);
+}
+
+/* ─── THEME ─── */
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  if (ST.chart) setTimeout(renderRadar, 120);
+});
+
+/* ─── INIT ─── */
+buildSliders();
+buildChips();
+</script>
+</body>
+</html>
